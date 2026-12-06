@@ -161,6 +161,10 @@ function drawPlay(ctx, state, w) {
   const typed = state.typed.toUpperCase();
   ctx.fillStyle = PALETTE.muted;
   ctx.font = `700 15px ${SANS}`;
+  // tile() leaves textAlign 'center' and textBaseline 'middle' behind, so reset
+  // both here: the label must sit left-aligned over the tiles, not centred on them.
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
   ctx.fillText('YOUR WORD', 340, 330);
   const need = cur.length + 1;
   for (let i = 0; i < need; i++) {
@@ -177,10 +181,18 @@ function drawPlay(ctx, state, w) {
     ctx.fillStyle = state.messageKind === 'bad' ? PALETTE.red : state.messageKind === 'hint' ? PALETTE.amber : PALETTE.teal;
     ctx.font = `700 20px ${SANS}`;
     ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
     ctx.fillText(state.message, 340, 440);
   }
+  // Help line. It must be left-aligned at the play column: the tile() calls above
+  // leave textAlign 'center' behind, which used to centre this line on x=340 and
+  // stretch it left into the chain ladder, where it struck through the ladder word
+  // sitting at y=496. Left-aligned it ends well clear of both the ladder and the
+  // hint button.
   ctx.fillStyle = PALETTE.muted;
   ctx.font = `400 16px ${SANS}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
   ctx.fillText('type letters, ENTER to grow · BACKSPACE to fix · / for a hint · ESC to pause', 340, 472);
   // Hint button.
   const hx = 1060, hy = 420, hw = 180, hh = 48;
@@ -242,6 +254,11 @@ function drawTitle(ctx, state, w, h, best) {
     ctx.font = `400 18px ${SANS}`;
     ctx.fillText(`best score on this machine: ${best}`, w / 2, 600);
   }
+  // The footer must name its own colour: the PLAY button above leaves fillStyle
+  // '#fff' behind, so on a fresh machine (best 0) this line used to print white
+  // on the cream paper and vanish. Ink on paper is readable at a glance.
+  ctx.fillStyle = PALETTE.ink;
+  ctx.font = `400 18px ${SANS}`;
   ctx.fillText('a word game by Xcryptoid · make.fun', w / 2, 640);
 }
 
@@ -298,6 +315,12 @@ function drawOver(ctx, state, w, h) {
 export function draw(ctx, state, w, h, best = 0) {
   ctx.fillStyle = PALETTE.paper;
   ctx.fillRect(0, 0, w, h);
+  // Reset the canvas text state every frame. tile() and the title screen both
+  // leave textAlign/textBaseline behind, and either wart in v1 — the help line
+  // striking through the ladder, the footer printing white — was a leak of that
+  // state into the next label. Nothing below may assume a default.
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'alphabetic';
   REGIONS.alphabet = [];
   REGIONS.hint = null;
   REGIONS.start = null;
